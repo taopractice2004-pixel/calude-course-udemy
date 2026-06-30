@@ -20,5 +20,30 @@
   },
   "enabledPlugins": {
     "code-review@claude-plugins-official": true
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"c:/Users/LakkadiAbhignaReddy/Desktop/github-project/course-explainer-app/.claude/play_sound.py\"",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"c:/Users/LakkadiAbhignaReddy/Desktop/github-project/course-explainer-app/.claude/play_sound.py\"",
+            "async": true
+          }
+        ]
+      }
+    ]
   }
 }

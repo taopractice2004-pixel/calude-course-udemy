@@ -4,91 +4,71 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Flask-based web application that displays course information. The application uses a simple MVC-style architecture with Flask handling routing, view functions rendering templates, and a Course model managing course data.
+Flask-based web application displaying course information, using a simple MVC-style architecture. No database — all course data is hardcoded in-memory.
 
-## Development Environment
-
-### Setup
+## Commands
 
 ```bash
-# Windows
+# Setup
 python -m venv venv
-venv\Scripts\activate
-
-# Unix/Mac
-python -m venv venv
-source venv/bin/activate
-
-# Install dependencies
+venv\Scripts\activate          # Windows
+source venv/bin/activate       # Unix/Mac
 pip install -r requirements.txt
-```
 
-### Running the Application
+# Run
+python src/app.py              # http://127.0.0.1:5000
 
-```bash
-python src/app.py
-```
-
-The application will be available at `http://127.0.0.1:5000`
-
-### Running Tests
-
-```bash
-# Run all tests
+# Test
 python -m unittest discover -s tests
-
-# Run a specific test file
 python -m unittest tests.test_app
-
-# Run a specific test case
 python -m unittest tests.test_app.AppTestCase.test_index
 ```
 
 ## Architecture
 
-### Application Structure
+### Request Flow
 
-The application follows a modular Flask design:
+`app.py` registers routes via `add_url_rule()` → `views.py` handles logic → renders Jinja2 templates from `src/templates/`.
 
-- **src/app.py**: Application entry point and Flask configuration. Routes are registered using `add_url_rule()` rather than decorators, which allows views to remain decoupled from Flask.
-- **src/views.py**: View functions that handle HTTP requests and return rendered templates. Views are pure functions that don't depend on Flask decorators.
-- **src/models.py**: Data models (currently in-memory Course objects stored in a list). No database backend - all course data is hardcoded.
-- **src/templates/**: Jinja2 HTML templates with inheritance structure (layout.html as base)
-- **src/static/css/**: CSS stylesheets for the application
-
-### Key Design Patterns
-
-1. **Separation of concerns**: Routes (app.py), view logic (views.py), and data (models.py) are separated into distinct modules.
-2. **Template inheritance**: Templates use Jinja2's extends/block pattern with layout.html as the base template.
-3. **Manual route registration**: Routes are registered with `add_url_rule()` instead of `@app.route()` decorators, allowing view functions to be imported and registered separately.
+**Routes:**
+- `GET /` → `index()` — homepage with all courses
+- `GET /course/<course_id>` → `course()` — detail page; `course_id` is a 1-based index into the `courses` list in `models.py`
+- `GET|POST /contact` → `contact()` — contact form with server-side validation
 
 ### Data Model
 
-- Course data is stored in-memory as a list of Course objects in models.py
-- No database or persistence layer exists
-- To add new courses, modify the `courses` list in models.py
+`Course` (in `models.py`) has: `title`, `description`, `instructor`, `duration` (string like "4 weeks"), `topics` (list of strings). The `courses` list contains 4 hardcoded instances. To add a course, append to that list; course URLs use `loop.index` in the template to derive the ID.
 
-## Important Notes
+### Views and Templates
 
-- The views.py module imports only `render_template` from Flask, maintaining loose coupling
-- Course IDs in URLs are currently just passed to templates but not used to look up actual Course objects
-- The .env file contains Flask configuration (FLASK_APP and FLASK_ENV)
-- Virtual environment (venv/) should not be committed to version control
+Views import only `render_template` from Flask — no Flask decorators. `layout.html` is the base template; all pages extend it with `{% block title %}` and `{% block content %}`.
+
+Contact form validation in `views.py` uses regex for email and enforces a 10-character minimum for the address field. Errors are passed as a dict to the template; no JavaScript is used anywhere in the app.
+
+### CSS
+
+`src/static/css/styles.css` uses CSS custom properties (variables) for colors and shadows, grid-based card layouts, and three responsive breakpoints (1024px, 768px, 480px).
+
+## Language Preference
+
+Use Python for any scripting, automation, or tooling tasks — not Bash, Node, or other runtimes.
 
 ## Development Workflow
 
-### Add Unit Tests
+### Unit Tests
 
-- Whenever you add any changes add unit tests and run and make sure the tests passes.
+Add unit tests for every change and confirm they pass before finishing.
 
 ### Verify Changes with Playwright (MANDATORY)
 
-**After implementing any new feature, you MUST:**
+After implementing any new feature:
 
-1. Start the Flask application (if not already running - `python src/app.py`)
-2. Use the Playwright MCP tool to connect to the application at `http://127.0.0.1:5000`
-3. Navigate to and interact with the new feature to verify it works correctly
-4. Take a screenshot of the working feature
-5. Save the screenshot in the `test-output/` folder with a descriptive filename (e.g., `feature-name-verification-YYYY-MM-DD.png`)
+1. Start the Flask app (`python src/app.py`)
+2. Use the Playwright MCP tool to open `http://127.0.0.1:5000`
+3. Navigate to and interact with the new feature
+4. Take a screenshot and save it to `test-output/` with a descriptive filename (e.g., `feature-name-YYYY-MM-DD.png`)
 
-This step ensures that all features are visually verified and provides documentation of the working state of the application.
+### GitHub Actions
+
+- `.github/workflows/claude.yml` — triggers Claude Code when an issue comment or PR contains `@claude`
+- `.github/workflows/claude-code-review.yml` — runs automated PR review on open/synchronize events
